@@ -1,0 +1,9 @@
+Cync (OpenCync) for Home Assistant
+
+This integration is derived from the Home Assistant core `cync` integration
+(homeassistant/components/cync, tag 2026.11.1), Copyright the Home Assistant
+contributors, licensed under the Apache License 2.0 (see LICENSE.md).
+
+Changes from upstream: the library dependency is `opencync` instead of
+`pycync`, the manifest carries custom-integration fields, and translations
+are shipped as translations/en.json. See the git history for every change.
