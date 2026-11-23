@@ -23,3 +23,5 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+          # No brand assets: the Cync logo belongs to the core integration in home-assistant/brands.
+          ignore: brands
