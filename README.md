@@ -25,9 +25,10 @@ full list and credits.
 
 ## Install
 
-1. In HACS, open the menu, choose **Custom repositories**, add
-   `https://github.com/iacsha/opencync-ha` with type **Integration**.
-2. Install **Cync (OpenCync)** and restart Home Assistant.
+1. Go to **Settings → Marketplace**, select **Add from link**, enter `iacsha/opencync-ha` and
+   select **Add**. (The Marketplace replaced HACS in Home Assistant 2026.11. It asks you to
+   connect a GitHub account the first time.)
+2. Open **Cync (OpenCync)** in the list, select **Install** and restart Home Assistant.
 3. That's it if you already use Cync: the existing entry now runs on OpenCync. Otherwise add it
    under **Settings → Devices & services → Add integration → Cync**.
 
@@ -35,7 +36,7 @@ Home Assistant logs a warning that a custom integration is overriding `cync`. Th
 
 ## Going back to the built-in integration
 
-Remove **Cync (OpenCync)** in HACS and restart. The built-in integration takes over the same
+Uninstall **Cync (OpenCync)** in **Settings → Marketplace** and restart. The built-in integration takes over the same
 config entry again.
 
 ## Requirements
