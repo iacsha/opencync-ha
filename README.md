@@ -39,6 +39,13 @@ Home Assistant logs a warning that a custom integration is overriding `cync`. Th
 Uninstall **Cync (OpenCync)** in **Settings → Marketplace** and restart. The built-in integration takes over the same
 config entry again.
 
+## One connection per Cync account
+
+The Cync server keeps only one live connection per account. Anything else signed in to the same
+account, such as a second Home Assistant or a script using pycync or OpenCync, keeps closing
+Home Assistant's connection. Devices then flap unavailable and updates only arrive in short
+windows between reconnects. Stop the other client, or give it its own Cync account.
+
 ## Requirements
 
 Home Assistant 2026.11.0 or newer.
