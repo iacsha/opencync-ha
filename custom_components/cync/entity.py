@@ -2,13 +2,25 @@
 
 from typing import override
 
-from opencync.devices import CyncDevice
+from opencync.devices import CyncDevice, CyncHome
 
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import CyncCoordinator
+
+
+def room_names(home: CyncHome) -> dict[str, str]:
+    """Map each device's unique ID to its room, including devices in a room's groups."""
+    return {
+        device.unique_id: room.name
+        for room in home.rooms
+        for device in [
+            *room.devices,
+            *(member for group in room.groups for member in group.devices),
+        ]
+    }
 
 
 class CyncBaseEntity(CoordinatorEntity[CyncCoordinator]):

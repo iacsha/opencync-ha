@@ -1,15 +1,27 @@
-"""Support for Cync plug entities."""
+"""Support for Cync plugs and on/off wall switches."""
 
 from typing import Any, override
 
-from opencync import CyncPlug
+from opencync import CyncPlug, CyncSwitch
+from opencync.devices.capabilities import CyncCapability
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import CyncConfigEntry, CyncCoordinator
-from .entity import CyncBaseEntity
+from .entity import CyncBaseEntity, room_names
+
+
+def is_on_off_switch(device: object) -> bool:
+    """A plug, or a wall switch without dimming (dimmers are lights)."""
+    if isinstance(device, CyncPlug):
+        return device.supports_capability(CyncCapability.ON_OFF)
+    if isinstance(device, CyncSwitch):
+        return device.supports_capability(
+            CyncCapability.ON_OFF
+        ) and not device.supports_capability(CyncCapability.DIMMING)
+    return False
 
 
 async def async_setup_entry(
@@ -17,37 +29,35 @@ async def async_setup_entry(
     entry: CyncConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up Cync plugs from a config entry."""
+    """Set up Cync plugs and on/off switches from a config entry."""
 
     coordinator = entry.runtime_data
-    entities_to_add = []
+    entities_to_add: list[CyncOnOffEntity] = []
+    # Both outlets of a dual-outlet plug share a mesh ID, and so a unique ID:
+    # they are one switch.
+    seen: set[str] = set()
 
     for home in coordinator.cync.get_homes():
-        room_names = {
-            device.unique_id: room.name
-            for room in home.rooms
-            for device in [
-                *room.devices,
-                *(device for group in room.groups for device in group.devices),
-            ]
-        }
-        entities_to_add.extend(
-            CyncPlugEntity(device, coordinator, room_names.get(device.unique_id))
-            for device in home.get_flattened_device_list()
-            if isinstance(device, CyncPlug)
-        )
+        rooms = room_names(home)
+        for device in home.get_flattened_device_list():
+            if not is_on_off_switch(device) or device.unique_id in seen:
+                continue
+            seen.add(device.unique_id)
+            entities_to_add.append(
+                CyncOnOffEntity(device, coordinator, rooms.get(device.unique_id))
+            )
 
     async_add_entities(entities_to_add)
 
 
-class CyncPlugEntity(CyncBaseEntity, SwitchEntity):
-    """Representation of a Cync plug."""
+class CyncOnOffEntity(CyncBaseEntity, SwitchEntity):
+    """A Cync plug or on/off wall switch."""
 
     _attr_name = None
 
     def __init__(
         self,
-        device: CyncPlug,
+        device: CyncPlug | CyncSwitch,
         coordinator: CyncCoordinator,
         room_name: str | None = None,
     ) -> None:
@@ -57,20 +67,20 @@ class CyncPlugEntity(CyncBaseEntity, SwitchEntity):
     @property
     @override
     def is_on(self) -> bool:
-        """Return True if the plug is on."""
+        """Return True if the switch is on."""
         return self._device.is_on
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn on the plug."""
+        """Turn the switch on."""
         await self._device.turn_on()
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn off the plug."""
+        """Turn the switch off."""
         await self._device.turn_off()
 
     @property
-    def _device(self) -> CyncPlug:
-        """Fetch the reference to the backing Cync plug for this device."""
+    def _device(self) -> CyncPlug | CyncSwitch:
+        """Fetch the reference to the backing Cync device."""
         return self.coordinator.data[self._cync_unique_id]

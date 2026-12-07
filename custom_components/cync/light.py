@@ -2,7 +2,7 @@
 
 from typing import Any, override
 
-from opencync import CyncLight
+from opencync import CyncLight, CyncSwitch
 from opencync.devices.capabilities import CyncCapability
 
 from homeassistant.components.light import (
@@ -19,7 +19,7 @@ from homeassistant.util.color import value_to_brightness
 from homeassistant.util.scaling import scale_ranged_value_to_int_range
 
 from .coordinator import CyncConfigEntry, CyncCoordinator
-from .entity import CyncBaseEntity
+from .entity import CyncBaseEntity, room_names
 
 
 async def async_setup_entry(
@@ -50,6 +50,22 @@ async def async_setup_entry(
                 if isinstance(device, CyncLight)
             ]
             entities_to_add.extend(group_lights)
+
+        # A dimmer switch is a light with brightness only; on/off switches
+        # are in the switch platform.
+        rooms = room_names(home)
+        seen: set[str] = set()
+        for device in home.get_flattened_device_list():
+            if (
+                isinstance(device, CyncSwitch)
+                and device.supports_capability(CyncCapability.ON_OFF)
+                and device.supports_capability(CyncCapability.DIMMING)
+                and device.unique_id not in seen
+            ):
+                seen.add(device.unique_id)
+                entities_to_add.append(
+                    CyncDimmerEntity(device, coordinator, rooms.get(device.unique_id))
+                )
 
     async_add_entities(entities_to_add)
 
@@ -202,4 +218,49 @@ class CyncLightEntity(CyncBaseEntity, LightEntity):
     def _device(self) -> CyncLight:
         """Fetch the reference to the backing Cync light for this device."""
 
+        return self.coordinator.data[self._cync_unique_id]
+
+
+class CyncDimmerEntity(CyncBaseEntity, LightEntity):
+    """A Cync dimmer wall switch: on/off and brightness."""
+
+    _attr_color_mode = ColorMode.BRIGHTNESS
+    _attr_supported_color_modes = {ColorMode.BRIGHTNESS}
+    _attr_name = None
+
+    BRIGHTNESS_SCALE = (1, 100)
+
+    @property
+    @override
+    def is_on(self) -> bool | None:
+        """Return True if the dimmer is on."""
+        return self._device.is_on
+
+    @property
+    @override
+    def brightness(self) -> int | None:
+        """Provide the dimmer's brightness, scaled to 0-255."""
+        level = self._device.brightness
+        if not level:
+            return None
+        return value_to_brightness(self.BRIGHTNESS_SCALE, level)
+
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the dimmer on, at a brightness when one is given."""
+        if kwargs.get(ATTR_BRIGHTNESS) is not None:
+            # Cync levels are 1-100; HA's brightness 1 must not round to off.
+            level = max(1, round(kwargs[ATTR_BRIGHTNESS] / 255 * 100))
+            await self._device.set_brightness(level)
+            return
+        await self._device.turn_on()
+
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the dimmer off."""
+        await self._device.turn_off()
+
+    @property
+    def _device(self) -> CyncSwitch:
+        """Fetch the reference to the backing Cync switch."""
         return self.coordinator.data[self._cync_unique_id]
