@@ -8,6 +8,6 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/iacsha/opencync-ha/issues",
   "loggers": ["opencync"],
-  "requirements": ["opencync @ git+https://github.com/iacsha/opencync@853eff81035c9297f08e0c940a792914fbcfc436"],
-  "version": "0.8.0.dev1"
+  "requirements": ["opencync==0.8.0"],
+  "version": "0.8.0"
 }
