@@ -20,6 +20,9 @@ includes them, among others:
 - Commands go out through every Wi-Fi-connected hub, and no longer wait forever for the first one.
 - Clearer errors for authentication failures.
 
+Since 0.8.0 it also adds what the built-in integration leaves out: Cync wall switches and plugs
+appear as switches, and dimmers as lights with brightness only.
+
 See the [OpenCync changelog](https://github.com/iacsha/opencync/blob/main/CHANGELOG.md) for the
 full list and credits.
 
